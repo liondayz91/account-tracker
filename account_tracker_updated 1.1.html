@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Account Tracker">
+  <meta name="theme-color" content="#ffc0cb">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23d43f6b'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white' font-family='monospace'%3E💰%3C/text%3E%3C/svg%3E">
+  <title>Account Tracker Pro</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      padding: 20px 16px 40px 16px;
+      background: #fef0f2;
+      color: #1e1a1c;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    body.dark {
+      background: #121212;
+      color: #ececec;
+    }
+
+    .app-container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* iOS safe areas */
+    @supports (padding: max(0px)) {
+      body {
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
+        padding-bottom: max(40px, env(safe-area-inset-bottom));
+      }
+    }
+
+    .header-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(2px);
+      padding: 12px 16px;
+      border-radius: 28px;
+    }
+
+    body.dark .header-toolbar {
+      background: rgba(30, 30, 40, 0.7);
+    }
+
+    h2 {
+      margin: 0;
+      font-weight: 700;
+      font-size: 1.3rem;
+      background: linear-gradient(135deg, #d43f6b, #a52a4a);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    body.dark h2 {
+      background: linear-gradient(135deg, #ff9eb5, #ff6f91);
+      background-clip: text;
+      -webkit-background-clip: text;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: #2c2c2c;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 30px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+      font-size: 0.7rem;
+      cursor: pointer;
+      color: white;
+      transition: 0.2s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      -webkit-appearance: none;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .dark button {
+      background: #3a3a4a;
+    }
+
+    .reset-btn { background: #b13e5c; }
+    .export-btn { background: #2c6e9e; }
+    .import-btn { background: #2d6a4f; }
+
+    .stats-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 768px) {
+      .stats-panel {
+        flex-direction: row;
+        justify-content: flex-end;
+        align-items: center;
+      }
+    }
+
+    .chart-card {
+      background: rgba(255,255,240,0.7);
+      border-radius: 28px;
+      padding: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+    }
+
+    body.dark .chart-card {
+      background: #1e1e2a;
+    }
+
+    canvas#chart {
+      width: 180px !important;
+      height: 180px !important;
+      display: block;
+    }
+
+    .summary-stats {
+      background: rgba(0,0,0,0.05);
+      border-radius: 24px;
+      padding: 12px 16px;
+      font-size: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    body.dark .summary-stats {
+      background: #1e1e28;
+    }
+
+    .stat-badge {
+      background: white;
+      padding: 6px 12px;
+      border-radius: 30px;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 0.7rem;
+    }
+
+    body.dark .stat-badge {
+      background: #2a2a34;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      font-size: 0.7rem;
+      min-width: 500px;
+    }
+
+    body.dark table {
+      background: #1e1e26;
+    }
+
+    th {
+      background: #ffb7c3;
+      color: #1e1a1c;
+      padding: 12px 6px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.7rem;
+    }
+
+    body.dark th {
+      background: #2d2d3a;
+      color: #f3f3f3;
+    }
+
+    td {
+      border: 1px solid #eed2d8;
+      padding: 8px 4px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    body.dark td {
+      border-color: #333344;
+    }
+
+    input {
+      width: 100%;
+      padding: 6px 4px;
+      border-radius: 10px;
+      border: 1px solid #ccb3b9;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      background: #fffafc;
+      text-align: center;
+      -webkit-appearance: none;
+    }
+
+    body.dark input {
+      background: #2b2b36;
+      border-color: #5a5a72;
+      color: #f0f0f0;
+    }
+
+    .remaining-cell, .percent-cell {
+      font-weight: 600;
+      background: #fff9fb;
+    }
+
+    body.dark .remaining-cell, body.dark .percent-cell {
+      background: #24242e;
+    }
+
+    .footer-note {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 0.6rem;
+      opacity: 0.7;
+    }
+
+    .toast-message {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2c2c2c;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      white-space: nowrap;
+      max-width: 90%;
+      white-space: normal;
+      text-align: center;
+    }
+
+    .toast-message.show {
+      opacity: 1;
+    }
+
+    /* iOS home screen optimizations */
+    @media (display-mode: standalone) {
+      body {
+        padding-top: 44px;
+      }
+      .header-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: rgba(255, 255, 255, 0.95);
+      }
+      body.dark .header-toolbar {
+        background: rgba(30, 30, 40, 0.95);
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="header-toolbar">
+    <h2>💰 Account Tracker</h2>
+    <div class="action-buttons">
+      <button onclick="toggleMode()">🌓 Dark</button>
+      <button onclick="exportData()" class="export-btn">📤 Export</button>
+      <button onclick="triggerImport()" class="import-btn">📥 Import</button>
+      <button onclick="resetAllAccounts()" class="reset-btn">⟳ Reset</button>
+    </div>
+  </div>
+
+  <input type="file" id="importFileInput" accept=".json" style="display: none;" />
+
+  <div class="stats-panel">
+    <div class="summary-stats">
+      <div class="stat-badge">💰 Used: <strong id="totalUsedUSD">0.00</strong> USD</div>
+      <div class="stat-badge">🎯 Cap: <strong id="totalMaxUSD">0.00</strong> USD</div>
+      <div class="stat-badge">📈 Usage: <strong id="globalPercent">0%</strong></div>
+    </div>
+    <div class="chart-card">
+      <canvas id="chart" width="180" height="180"></canvas>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table id="accountTable">
+      <thead>
+        <tr>
+          <th data-col="0">🏷️ Name</th>
+          <th data-col="1">🇳🇮 NIO</th>
+          <th data-col="2">💵 USD</th>
+          <th data-col="3">📌 Max</th>
+          <th data-col="4">✅ Left</th>
+          <th data-col="5">⚡ Used</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+  <div class="footer-note">
+    💡 1 USD = 36.5 NIO · Tap headers to sort<br>
+    📱 Add to Home Screen for best experience!
+  </div>
+</div>
+<div id="toastMsg" class="toast-message"></div>
+
+<script>
+  (function() {
+    // iOS Web App detection
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    if (isIOS && window.navigator.standalone) {
+      document.body.classList.add('ios-standalone');
+    }
+
+    const MAX_ACCOUNTS = 10;
+    const EXCHANGE_RATE = 36.5;
+
+    const tbody = document.getElementById("tableBody");
+    const totalUsedSpan = document.getElementById("totalUsedUSD");
+    const totalMaxSpan = document.getElementById("totalMaxUSD");
+    const globalPercentSpan = document.getElementById("globalPercent");
+
+    let accountsData = [];
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("toastMsg");
+      toast.textContent = message;
+      toast.style.backgroundColor = isError ? "#b13e5c" : "#2d6a4f";
+      toast.classList.add("show");
+      setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2500);
+    }
+
+    function loadFromStorage() {
+      try {
+        const stored = localStorage.getItem("accounts_pro_ios");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            accountsData = parsed.slice(0, MAX_ACCOUNTS);
+          } else {
+            initDefaultData();
+          }
+        } else {
+          initDefaultData();
+        }
+      } catch(e) {
+        initDefaultData();
+      }
+      
+      while (accountsData.length < MAX_ACCOUNTS) {
+        accountsData.push({ name: "", nio: 0, usd: 0, max: "" });
+      }
+      
+      // Sanitize
+      for (let i = 0; i < accountsData.length; i++) {
+        if (!accountsData[i]) accountsData[i] = { name: "", nio: 0, usd: 0, max: "" };
+        if (typeof accountsData[i].nio !== "number") accountsData[i].nio = Number(accountsData[i].nio) || 0;
+        if (typeof accountsData[i].usd !== "number") accountsData[i].usd = Number(accountsData[i].usd) || 0;
+        if (accountsData[i].max === undefined) accountsData[i].max = "";
+        if (accountsData[i].name === undefined) accountsData[i].name = "";
+      }
+    }
+
+    function initDefaultData() {
+      accountsData = [];
+      for (let i = 0; i < MAX_ACCOUNTS; i++) {
+        accountsData.push({ name: "", nio: 0, usd: 0, max: "" });
+      }
+      if (MAX_ACCOUNTS >= 2) {
+        accountsData[0] = { name: "Marketing", nio: 15000, usd: 250, max: 1200 };
+        accountsData[1] = { name: "Operations", nio: 8000, usd: 120, max: 600 };
+      }
+    }
+
+    function persistAccounts() {
+      localStorage.setItem("accounts_pro_ios", JSON.stringify(accountsData));
+    }
+
+    function exportData() {
+      try {
+        const exportObj = {
+          version: "1.0",
+          exportDate: new Date().toISOString(),
+          exchangeRate: EXCHANGE_RATE,
+          accounts: accountsData.map(acc => ({
+            name: acc.name,
+            nio: acc.nio,
+            usd: acc.usd,
+            max: acc.max === "" ? "" : Number(acc.max)
+          }))
+        };
+        const dataStr = JSON.stringify(exportObj, null, 2);
+        const blob = new Blob([dataStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `accounts_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("✅ Exported! Save this file to iCloud/OneDrive");
+      } catch(err) {
+        showToast("❌ Export failed", true);
+      }
+    }
+
+    function triggerImport() {
+      document.getElementById("importFileInput").click();
+    }
+
+    function importDataFromFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          let newAccounts = null;
+          
+          if (imported.accounts && Array.isArray(imported.accounts)) {
+            newAccounts = imported.accounts;
+          } else if (Array.isArray(imported)) {
+            newAccounts = imported;
+          }
+          
+          if (!newAccounts) throw new Error("Invalid format");
+          
+          const validated = [];
+          for (let i = 0; i < Math.min(newAccounts.length, MAX_ACCOUNTS); i++) {
+            const acc = newAccounts[i];
+            validated.push({
+              name: acc?.name || "",
+              nio: Number(acc?.nio) || 0,
+              usd: Number(acc?.usd) || 0,
+              max: (acc?.max !== "" && acc?.max !== null && !isNaN(Number(acc?.max))) ? Number(acc.max) : ""
+            });
+          }
+          
+          while (validated.length < MAX_ACCOUNTS) {
+            validated.push({ name: "", nio: 0, usd: 0, max: "" });
+          }
+          
+          accountsData = validated;
+          persistAccounts();
+          renderTable();
+          calculateAndUpdateAll();
+          showToast(`✅ Imported ${Math.min(newAccounts.length, MAX_ACCOUNTS)} accounts`);
+        } catch(err) {
+          showToast("❌ Invalid file", true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById("importFileInput").addEventListener("change", function(e) {
+      if (e.target.files && e.target.files[0]) {
+        importDataFromFile(e.target.files[0]);
+      }
+      e.target.value = "";
+    });
+
+    function renderTable() {
+      tbody.innerHTML = "";
+      for (let i = 0; i < accountsData.length; i++) {
+        const acc = accountsData[i];
+        const row = tbody.insertRow();
+
+        const nameCell = row.insertCell(0);
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.placeholder = "Name";
+        nameInput.value = acc.name || "";
+        nameInput.addEventListener("input", ((idx) => (e) => {
+          accountsData[idx].name = e.target.value;
+          persistAccounts();
+          calculateAndUpdateAll();
+        })(i));
+        nameCell.appendChild(nameInput);
+
+        const nioCell = row.insertCell(1);
+        const nioInput = document.createElement("input");
+        nioInput.type = "number";
+        nioInput.step = "any";
+        nioInput.value = acc.nio;
+        nioInput.addEventListener("input", ((idx) => (e) => {
+          accountsData[idx].nio = parseFloat(e.target.value) || 0;
+          persistAccounts();
+          calculateAndUpdateAll();
+        })(i));
+        nioCell.appendChild(nioInput);
+
+        const usdCell = row.insertCell(2);
+        const usdInput = document.createElement("input");
+        usdInput.type = "number";
+        usdInput.step = "any";
+        usdInput.value = acc.usd;
+        usdInput.addEventListener("input", ((idx) => (e) => {
+          accountsData[idx].usd = parseFloat(e.target.value) || 0;
+          persistAccounts();
+          calculateAndUpdateAll();
+        })(i));
+        usdCell.appendChild(usdInput);
+
+        const maxCell = row.insertCell(3);
+        const maxInput = document.createElement("input");
+        maxInput.type = "number";
+        maxInput.step = "any";
+        maxInput.placeholder = "Limit";
+        maxInput.value = (acc.max !== "" && acc.max !== null) ? acc.max : "";
+        maxInput.addEventListener("input", ((idx) => (e) => {
+          const val = e.target.value;
+          accountsData[idx].max = (val !== "" && !isNaN(parseFloat(val))) ? parseFloat(val) : "";
+          persistAccounts();
+          calculateAndUpdateAll();
+        })(i));
+        maxCell.appendChild(maxInput);
+
+        const remCell = row.insertCell(4);
+        remCell.classList.add("remaining-cell");
+        const remSpan = document.createElement("span");
+        remSpan.id = `rem_${i}`;
+        remCell.appendChild(remSpan);
+
+        const pctCell = row.insertCell(5);
+        pctCell.classList.add("percent-cell");
+        const pctSpan = document.createElement("span");
+        pctSpan.id = `pct_${i}`;
+        pctCell.appendChild(pctSpan);
+      }
+    }
+
+    function computeMetrics() {
+      let totalUsed = 0, totalMax = 0;
+      const metrics = [];
+      for (let i = 0; i < accountsData.length; i++) {
+        const acc = accountsData[i];
+        const nioVal = acc.nio || 0;
+        const usdVal = acc.usd || 0;
+        const maxLimit = (acc.max !== "" && !isNaN(Number(acc.max))) ? Number(acc.max) : 0;
+        const usedUSD = usdVal + (nioVal / EXCHANGE_RATE);
+        const remaining = maxLimit > 0 ? Math.max(0, maxLimit - usedUSD) : 0;
+        let percent = 0;
+        if (maxLimit > 0) percent = Math.min(100, (usedUSD / maxLimit) * 100);
+        else if (maxLimit === 0 && usedUSD > 0) percent = 100;
+        metrics.push({ remaining, percent, usedUSD, maxLimit });
+        totalUsed += usedUSD;
+        totalMax += maxLimit;
+      }
+      const overall = totalMax > 0 ? (totalUsed / totalMax) * 100 : (totalUsed > 0 ? 100 : 0);
+      return { metrics, totalUsed, totalMax, overall };
+    }
+
+    function updateDisplay() {
+      const { metrics, totalUsed, totalMax, overall } = computeMetrics();
+      for (let i = 0; i < accountsData.length; i++) {
+        const remSpan = document.getElementById(`rem_${i}`);
+        const pctSpan = document.getElementById(`pct_${i}`);
+        if (remSpan) remSpan.innerText = metrics[i].remaining.toFixed(2);
+        if (pctSpan) pctSpan.innerText = metrics[i].percent.toFixed(1) + "%";
+      }
+      totalUsedSpan.innerText = totalUsed.toFixed(2);
+      totalMaxSpan.innerText = totalMax.toFixed(2);
+      globalPercentSpan.innerText = overall.toFixed(1) + "%";
+      
+      if (chartInstance) {
+        chartInstance.data.datasets[0].data = [Math.min(100, overall), Math.max(0, 100 - overall)];
+        chartInstance.update();
+      }
+    }
+
+    function calculateAndUpdateAll() {
+      persistAccounts();
+      updateDisplay();
+    }
+
+    function sortTableByColumn(colIndex) {
+      const indices = [...Array(accountsData.length).keys()];
+      const metrics = computeMetrics().metrics;
+      
+      indices.sort((a, b) => {
+        let valA, valB;
+        switch(colIndex) {
+          case 0: valA = (accountsData[a].name || "").toLowerCase(); valB = (accountsData[b].name || "").toLowerCase(); break;
+          case 1: valA = accountsData[a].nio || 0; valB = accountsData[b].nio || 0; break;
+          case 2: valA = accountsData[a].usd || 0; valB = accountsData[b].usd || 0; break;
+          case 3: 
+            valA = (accountsData[a].max !== "" && !isNaN(Number(accountsData[a].max))) ? Number(accountsData[a].max) : -Infinity;
+            valB = (accountsData[b].max !== "" && !isNaN(Number(accountsData[b].max))) ? Number(accountsData[b].max) : -Infinity;
+            break;
+          case 4: valA = metrics[a].remaining; valB = metrics[b].remaining; break;
+          case 5: valA = metrics[a].percent; valB = metrics[b].percent; break;
+          default: return 0;
+        }
+        if (typeof valA === "number" && typeof valB === "number") return valB - valA;
+        return String(valB).localeCompare(String(valA));
+      });
+      
+      accountsData = indices.map(i => accountsData[i]);
+      persistAccounts();
+      renderTable();
+      calculateAndUpdateAll();
+    }
+
+    function resetAllAccounts() {
+      for (let i = 0; i < MAX_ACCOUNTS; i++) {
+        accountsData[i] = { name: "", nio: 0, usd: 0, max: "" };
+      }
+      if (MAX_ACCOUNTS >= 2) {
+        accountsData[0] = { name: "Demo Marketing", nio: 12000, usd: 180, max: 850 };
+        accountsData[1] = { name: "Demo Ops", nio: 5500, usd: 95, max: 400 };
+      }
+      persistAccounts();
+      renderTable();
+      calculateAndUpdateAll();
+      showToast("Reset to demo data");
+    }
+
+    function toggleMode() {
+      document.body.classList.toggle("dark");
+      localStorage.setItem("tracker_dark_mode", document.body.classList.contains("dark"));
+      updateChartColors();
+    }
+
+    function loadDarkMode() {
+      if (localStorage.getItem("tracker_dark_mode") === "true") {
+        document.body.classList.add("dark");
+      }
+      updateChartColors();
+    }
+
+    function getRemainingColor() {
+      return document.body.classList.contains("dark") ? "#2a2a34" : "#fef7e8";
+    }
+
+    function updateChartColors() {
+      if (!chartInstance) return;
+      chartInstance.data.datasets[0].backgroundColor = ["#00d4ff", getRemainingColor()];
+      chartInstance.options.plugins.legend.labels.color = document.body.classList.contains("dark") ? "#ddd" : "#222";
+      chartInstance.update();
+    }
+
+    let chartInstance = null;
+    function initChart() {
+      const canvas = document.getElementById("chart");
+      if (!canvas) return;
+      if (chartInstance) chartInstance.destroy();
+      
+      const centerPlugin = {
+        id: 'centerText',
+        beforeDraw(chart) {
+          const { ctx, width, height } = chart;
+          ctx.save();
+          const val = chart.data.datasets[0].data[0] || 0;
+          ctx.font = "bold 20px 'JetBrains Mono'";
+          ctx.fillStyle = document.body.classList.contains("dark") ? "#fff" : "#1e1a2e";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(val.toFixed(1) + "%", width/2, height/2);
+          ctx.restore();
+        }
+      };
+      
+      chartInstance = new Chart(canvas, {
+        type: "doughnut",
+        data: {
+          labels: ["Used", "Remaining"],
+          datasets: [{ data: [0, 100], backgroundColor: ["#00d4ff", getRemainingColor()], borderWidth: 0, borderRadius: 8 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          cutout: "65%",
+          plugins: {
+            legend: { position: "bottom", labels: { font: { size: 9 }, boxWidth: 8, color: document.body.classList.contains("dark") ? "#ddd" : "#222" } }
+          }
+        },
+        plugins: [centerPlugin]
+      });
+    }
+
+    function attachSortListeners() {
+      document.querySelectorAll("#accountTable th").forEach(th => {
+        th.removeEventListener("click", headerClick);
+        th.addEventListener("click", headerClick);
+      });
+    }
+    
+    function headerClick(e) {
+      const idx = Array.from(e.currentTarget.parentNode.children).indexOf(e.currentTarget);
+      sortTableByColumn(idx);
+    }
+
+    // Initialize
+    loadFromStorage();
+    initChart();
+    renderTable();
+    calculateAndUpdateAll();
+    attachSortListeners();
+    loadDarkMode();
+    
+    window.exportData = exportData;
+    window.triggerImport = triggerImport;
+    window.resetAllAccounts = resetAllAccounts;
+    window.toggleMode = toggleMode;
+  })();
+</script>
+</body>
+</html>
